@@ -12,10 +12,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.test_lab_week_12.model.Movie
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 @Suppress("UNCHECKED_CAST")
 class MainActivity : AppCompatActivity() {
+
     private val movieAdapter by lazy {
         MovieAdapter(object : MovieAdapter.MovieClickListener {
             override fun onMovieClick(movie: Movie) {
@@ -32,41 +32,36 @@ class MainActivity : AppCompatActivity() {
         recyclerView.adapter = movieAdapter
 
         val movieRepository = (application as MovieApplication).movieRepository
+
         val movieViewModel = ViewModelProvider(
-            this, object : ViewModelProvider.Factory {
+            this,
+            object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return MovieViewModel(movieRepository) as T
                 }
             }
-        ).get(MovieViewModel::class.java)
+        )[MovieViewModel::class.java]
 
-        // fetch movies from the API
-// lifecycleScope is a lifecycle-aware coroutine scope
         lifecycleScope.launch {
-// repeatOnLifecycle is a lifecycle-aware coroutine builder
-// Lifecycle.State.STARTED means that the coroutine will run
-// when the activity is started
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                // Collect movie list
                 launch {
-// collect the list of movies from the StateFlow
-                    movieViewModel.popularMovies.collect {
-// add the list of movies to the adapter
-                            movies ->movieAdapter.addMovies(movies)
+                    movieViewModel.popularMovies.collect { movies ->
+                        movieAdapter.addMovies(movies)
                     }
                 }
+
+                // Collect error
                 launch {
-// collect the error message from the StateFlow
                     movieViewModel.error.collect { error ->
-// if an error occurs, show a Snackbar with the error                        message
-                        if (error.isNotEmpty()) Snackbar
-                            .make(
-                                recyclerView, error, Snackbar.LENGTH_LONG
-                            ).show()
+                        if (error.isNotEmpty()) {
+                            Snackbar.make(recyclerView, error, Snackbar.LENGTH_LONG).show()
+                        }
                     }
                 }
             }
         }
-
     }
 
     private fun openMovieDetails(movie: Movie) {
